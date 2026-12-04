@@ -2,7 +2,6 @@ import { parseDate } from "lib/date";
 import { Folder } from "lucide-react";
 import { Link } from "react-router";
 import useDateI18n from "~/hooks/use-date-i18n";
-import "./ArticleItem.css";
 
 type PostType = {
   slug: string;

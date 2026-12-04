@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Outlet, useLocation, useNavigation } from "react-router";
 import Footer from "./common/footer";
+import { PrefetchManager } from "./common/Prefetch";
 import Topbar from "./common/topbar";
 
 const INITIAL_PROGRESS_ID = "initial-progress";
@@ -115,6 +116,7 @@ export default function RootLayout() {
       />
       <Outlet />
       {!isMemoPage && <Footer />}
+      <PrefetchManager />
     </>
   );
 }

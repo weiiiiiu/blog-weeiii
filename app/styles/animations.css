@@ -19,9 +19,11 @@
   100% { opacity: 0; transform: scale(0); }
 }
 
+/* Slide only: starting from opacity 0 made Chrome ignore the prerendered
+   content as LCP until after hydration (home LCP 2.97s → 0.90s without it). */
 @keyframes bottomFadeIn {
-  0% { opacity: 0; transform: translateY(10px); }
-  100% { opacity: 1; transform: translateY(0); }
+  0% { transform: translateY(10px); }
+  100% { transform: translateY(0); }
 }
 
 @keyframes topFadeIn {

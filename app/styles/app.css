@@ -3,3 +3,9 @@
 @import "./base.css";
 @import "./theme.css";
 @import "./components.css";
+/* Page styles are tiny; bundling them here avoids a render-blocking request
+   per page type on first load and a round trip on the first in-app navigation. */
+@import "../components/home/ArticleItem.css";
+@import "../components/post/TableOfContents.css";
+@import "../components/categories/Timeline.css";
+@import "../routes/about/about.css";

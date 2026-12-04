@@ -1,6 +1,5 @@
 import { Link } from "react-router";
 import { OneColLayout } from "~/components/common/layout";
-import "./Timeline.css";
 
 /**
  * Timeline content for tag and category pages

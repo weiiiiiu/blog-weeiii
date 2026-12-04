@@ -2,7 +2,6 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { siteInfo } from "site.config";
 import { OneColLayout } from "~/components/common/layout";
 import type { Route } from "./+types/about";
-import "./about.css";
 
 export async function loader() {
   const { about } = await import("../../../.velite");

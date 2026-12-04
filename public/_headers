@@ -1,0 +1,15 @@
+# Cloudflare Pages response headers.
+# /assets/ holds Vite output: every file name contains a content hash, so a
+# changed file always gets a new URL and the old one can be cached forever.
+# (Default was max-age=14400, must-revalidate: every repeat visit after 4 hours
+# re-validated the CSS and ~16 JS files before the page could render.)
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Page data for in-app navigation (/posts/x.data, /_root.data, …).
+# The default (max-age=0, must-revalidate) forced a server round trip on every
+# click even when the data had just been prefetched. stale-while-revalidate lets
+# a prefetched copy render at once while the browser refreshes it in the
+# background, so content is at most a few minutes behind a deploy, once.
+/*.data
+  Cache-Control: public, max-age=0, stale-while-revalidate=300
