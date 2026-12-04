@@ -75,10 +75,11 @@ export default function Topbar({
       }
     }, 100);
 
-    elem.addEventListener("scroll", onScroll);
+    elem.addEventListener("scroll", onScroll, { passive: true });
 
     return () => {
       elem.removeEventListener("scroll", onScroll);
+      onScroll.cancel();
     };
   }, [scrollElem]);
 

@@ -197,6 +197,7 @@ const VirtualList: VirtualListType = ({
       } else {
         globalThis.removeEventListener("scroll", throttled);
       }
+      throttled.cancel();
     };
   }, [
     scrollRef,
@@ -227,7 +228,8 @@ const VirtualList: VirtualListType = ({
     >
       {visibleItems.map((e, i) => (
         <ListItem
-          key={e.id}
+          // Position in the feed is unique; ids are not (two memos may share a date/heading).
+          key={visibleItemIndices[i]}
           i_value={visibleItemIndices[i]}
           Elem={Elem}
           source={e}

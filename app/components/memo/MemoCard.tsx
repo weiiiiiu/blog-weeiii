@@ -28,10 +28,10 @@ export function MemoCard({
   const { t } = useTranslation();
   const { parseMemoIdDisplay } = useDateI18n();
 
-  const wordCount = source.word_count ?? undefined;
+  const wordCount = source.word_count ?? 0;
   const shouldCollapse = wordCount
     ? wordCount > 200
-    : source.content_jsx!.length > 1000;
+    : (source.content_jsx?.length ?? 0) > 1000;
 
   // Parse date from memo id using parseMemoIdDisplay
   // If parsing fails, display the id as-is
@@ -103,7 +103,7 @@ export function MemoCard({
             </span>
             <span className="text-text-gray text-[0.8rem]">{dateDisplay}</span>
           </div>
-          {wordCount && wordCount > 0 && (
+          {wordCount > 0 && (
             <span className="text-text-gray absolute right-0 text-[0.8rem]">
               {t("ui.wordCount", { count: wordCount })}
             </span>

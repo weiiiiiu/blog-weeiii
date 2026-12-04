@@ -1,8 +1,11 @@
-import type {
-  MemoInfo,
-  MemoPostJsx,
-  MemoTag,
-  MemoLoaderData as LoaderData,
+import {
+  fetchJson,
+  MEMO_CSR_API,
+  MEMO_PAGE_SIZE,
+  type MemoInfo,
+  type MemoPostJsx,
+  type MemoTag,
+  type MemoLoaderData as LoaderData,
 } from "lib/data/memos.common";
 import { MenuSquare } from "lucide-react";
 import { useCallback, useState } from "react";
@@ -15,8 +18,6 @@ import { MemoCard, MemoLoading, type TMemo } from "~/components/memo/MemoCard";
 import { Sidebar } from "~/components/memo/Sidebar";
 import VirtualList from "~/components/memo/VirtualList";
 import type { Route } from "./+types/memos";
-
-const MEMO_CSR_API = "/data/memos";
 
 // --- 1. SSG Loader (Server/Build Time) ---
 export async function loader(): Promise<LoaderData> {
@@ -33,14 +34,7 @@ export async function loader(): Promise<LoaderData> {
 
   return {
     memos: memos ?? [],
-    info: info ?? {
-      memos: 0,
-      tags: 0,
-      imgs: 0,
-      pages: 0,
-      fileMap: [],
-      pageMap: [],
-    },
+    info: info ?? { memos: 0, tags: 0, imgs: 0, pages: 0 },
     tags: tags ?? [],
     source: "SSG",
   };
@@ -131,57 +125,33 @@ export default function MemosPage({ loaderData }: Route.ComponentProps) {
     [setSearchParams],
   );
 
-  // Fetch more memos for infinite scroll (currently only when not filtered)
+  // Fetch more memos for infinite scroll (only when not filtered).
+  // next: [start, start + batch); prev: the batch ending before `start`.
   const loadMore = useCallback(
     async (
       start: number,
       mode: "next" | "prev",
     ): Promise<TMemo[] | undefined> => {
-      if (isFiltered) return undefined; // Don't fetch more when filtered
+      if (isFiltered) return undefined;
 
-      const batchsize = 10;
-      if (mode === "prev") {
-        start = start - batchsize;
-      }
-      console.debug("%% loadMore at:", start, "mode:", mode);
-      const pageStart = Math.floor(start / 10);
-      const pageEnd = Math.floor((start + batchsize - 1) / 10);
-      const indexStart = start % 10;
-      const indexEnd = (start + batchsize - 1) % 10;
+      const batch = MEMO_PAGE_SIZE;
+      // Clamp at 0: the head may not be page-aligned after trimming, e.g. 5.
+      const from = mode === "prev" ? Math.max(0, start - batch) : start;
+      const to = Math.min(mode === "prev" ? start : start + batch, info.memos);
+      if (from >= to) return undefined;
 
-      // Check bounds
-      if (pageStart < 0 || pageStart >= info.pages) return undefined;
-
-      const urls: string[] = [];
-      for (let i = pageStart; i <= Math.min(pageEnd, info.pages - 1); i++) {
-        urls.push(`${MEMO_CSR_API}/${i}.json`);
-      }
-
-      console.debug("%% Fetching memos from:", urls);
-      if (urls.length === 0) return undefined;
-      const promises = urls.map(async (url) => {
-        const res = await fetch(url);
-        return res.json() as Promise<MemoPostJsx[]>;
-      });
-
-      const pages = await Promise.all(promises);
-      let result = pages.flat();
-
-      // Slice to get exact range
-      if (pages.length === 1) {
-        result = result.slice(indexStart, indexEnd + 1);
-      } else {
-        // First page: from indexStart to end
-        // Last page: from 0 to indexEnd
-        const firstPage = pages[0].slice(indexStart);
-        const lastPage = pages[pages.length - 1].slice(0, indexEnd + 1);
-        const middlePages = pages.slice(1, -1).flat();
-        result = [...firstPage, ...middlePages, ...lastPage];
-      }
-
+      const first = Math.floor(from / MEMO_PAGE_SIZE);
+      const last = Math.floor((to - 1) / MEMO_PAGE_SIZE);
+      const pages = await Promise.all(
+        Array.from({ length: last - first + 1 }, (_, i) =>
+          fetchJson<MemoPostJsx[]>(`${MEMO_CSR_API}/${first + i}.json`),
+        ),
+      );
+      const offset = first * MEMO_PAGE_SIZE;
+      const result = pages.flat().slice(from - offset, to - offset);
       return result.length > 0 ? result : undefined;
     },
-    [info.pages, isFiltered],
+    [info.memos, isFiltered],
   );
 
   return (

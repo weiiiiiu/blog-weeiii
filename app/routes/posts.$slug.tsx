@@ -1,3 +1,4 @@
+import { dateToYMDHM, SITE_TIME_ZONE } from "lib/date";
 import { useMemo, useRef, useState } from "react";
 import { siteInfo } from "site.config";
 import { MDCodeFence } from "~/components/markdown/MDCodeFence";
@@ -12,33 +13,35 @@ import type { Route } from "./+types/posts.$slug";
 
 export async function loader({ params }: Route.LoaderArgs) {
   const { posts_db } = await import("lib/data/server/posts");
-  const currentIndex = posts_db.velite.findIndex((p) => p.slug === params.slug);
-  if (currentIndex === -1) throw new Response("Not Found", { status: 404 });
+  const all = posts_db.velite;
+  const i = all.findIndex((p) => p.slug === params.slug);
+  if (i === -1) throw new Response("Not Found", { status: 404 });
 
-  const post = posts_db.velite[currentIndex];
+  const p = all[i];
+  // Only what the page renders: content_html / excerpt / metadata would be
+  // inlined into every prerendered HTML and .data file for nothing.
+  const post = {
+    slug: p.slug,
+    title: p.title,
+    date: p.date,
+    description: p.description || p.excerpt?.slice(0, 160) || "",
+    cover: p.cover?.src,
+    tags: p.tags ?? [],
+    categories: p.categories,
+    keywords: p.keywords,
+    toc: p.toc,
+    content_jsx: p.content_jsx,
+  };
+  const link = (q?: (typeof all)[number]) =>
+    q ? { title: q.title, slug: q.slug } : null;
 
   // Prev = newer post (lower index), Next = older post (higher index)
-  const prevPost =
-    currentIndex > 0
-      ? {
-          title: posts_db.velite[currentIndex - 1].title,
-          slug: posts_db.velite[currentIndex - 1].slug,
-        }
-      : null;
-  const nextPost =
-    currentIndex < posts_db.velite.length - 1
-      ? {
-          title: posts_db.velite[currentIndex + 1].title,
-          slug: posts_db.velite[currentIndex + 1].slug,
-        }
-      : null;
-
-  return { post, prevPost, nextPost };
+  return { post, prevPost: link(all[i - 1]), nextPost: link(all[i + 1]) };
 }
 
 export function meta({ loaderData }: Route.MetaArgs) {
   const { post } = loaderData;
-  const description = post.description || post.excerpt?.slice(0, 160) || "";
+  const { description } = post;
   const url = `${siteInfo.domain}/posts/${post.slug}`;
   const keywords = [
     ...(post.keywords || []),
@@ -58,14 +61,14 @@ export function meta({ loaderData }: Route.MetaArgs) {
     { property: "og:description", content: description },
     { property: "og:type", content: "article" },
     { property: "og:url", content: url },
-    ...(post.cover ? [{ property: "og:image", content: post.cover.src }] : []),
+    ...(post.cover ? [{ property: "og:image", content: post.cover }] : []),
     { property: "article:published_time", content: post.date },
     { property: "article:author", content: siteInfo.author },
     // Twitter Card
     { name: "twitter:card", content: "summary_large_image" },
     { name: "twitter:title", content: post.title },
     { name: "twitter:description", content: description },
-    ...(post.cover ? [{ name: "twitter:image", content: post.cover.src }] : []),
+    ...(post.cover ? [{ name: "twitter:image", content: post.cover }] : []),
   ];
 }
 
@@ -73,7 +76,7 @@ export default function BlogPost({ loaderData }: Route.ComponentProps) {
   const { post, prevPost, nextPost } = loaderData;
   const contentRef = useRef<HTMLDivElement>(null);
   const [isMobileTocOpen, setIsMobileTocOpen] = useState(false);
-  const headings = useMemo(() => flattenToc(post.toc || []), [post.toc]);
+  const headings = useMemo(() => flattenToc(post.toc), [post.toc]);
 
   const { currentIndex, isViewing, scrollTo } = useTocHighlight(
     headings,
@@ -106,7 +109,7 @@ export default function BlogPost({ loaderData }: Route.ComponentProps) {
 
           <section>
             <div className="mt-16 text-right text-sm opacity-50">
-              更新于 {post.date.split("T")[0]}
+              更新于 {dateToYMDHM(new Date(post.date), SITE_TIME_ZONE).slice(0, 10)}
             </div>
           </section>
 

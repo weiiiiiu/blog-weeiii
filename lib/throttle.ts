@@ -1,58 +1,51 @@
-type ThrottledFunction<T extends (...args: any) => any> = (
-  ...args: Parameters<T>
-) => ReturnType<T>;
+type Cancelable<A extends unknown[]> = ((...args: A) => void) & {
+  cancel: () => void;
+};
 
-export function throttle<T extends (...args: any) => any>(
-  func: T,
-  limit: number,
-): ThrottledFunction<T> {
-  let inThrottle: boolean;
-  let lastResult: ReturnType<T>;
+/**
+ * Run at most once per `wait` ms. The last call in a window still runs at the
+ * end of it, so the final scroll position is never lost.
+ */
+export function throttle<A extends unknown[]>(
+  fn: (...args: A) => unknown,
+  wait: number,
+): Cancelable<A> {
+  let last = 0;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let pending: A;
 
-  return function (this: any, ...args: Parameters<T>): ReturnType<T> {
-    const context = this;
-
-    if (!inThrottle) {
-      inThrottle = true;
-
-      setTimeout(() => (inThrottle = false), limit);
-
-      lastResult = func.apply(context, args) as ReturnType<T>;
-    }
-
-    return lastResult;
+  const run = () => {
+    timer = undefined;
+    last = Date.now();
+    fn(...pending);
   };
+  const throttled = (...args: A) => {
+    pending = args;
+    const remaining = wait - (Date.now() - last);
+    if (remaining <= 0) {
+      clearTimeout(timer);
+      run();
+    } else {
+      timer ??= setTimeout(run, remaining);
+    }
+  };
+  throttled.cancel = () => {
+    clearTimeout(timer);
+    timer = undefined;
+  };
+  return throttled;
 }
 
-// https://stackoverflow.com/questions/72205837/safe-type-debounce-function-in-typescript
-export function debounce<T extends (...args: any[]) => void>(
-  callback: T,
+/** Run `wait` ms after the last call. */
+export function debounce<A extends unknown[]>(
+  fn: (...args: A) => unknown,
   wait: number,
-  immediate = false,
-) {
-  // This is a number in the browser and an object in Node.js,
-  // so we'll use the ReturnType utility to cover both cases.
-  let timeout: ReturnType<typeof setTimeout> | null;
-
-  return function <U>(this: U, ...args: Parameters<typeof callback>) {
-    const context = this;
-    const later = () => {
-      timeout = null;
-
-      if (!immediate) {
-        callback.apply(context, args);
-      }
-    };
-    const callNow = immediate && !timeout;
-
-    if (typeof timeout === "number") {
-      clearTimeout(timeout);
-    }
-
-    timeout = setTimeout(later, wait);
-
-    if (callNow) {
-      callback.apply(context, args);
-    }
+): Cancelable<A> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const debounced = (...args: A) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn(...args), wait);
   };
+  debounced.cancel = () => clearTimeout(timer);
+  return debounced;
 }

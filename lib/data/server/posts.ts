@@ -6,7 +6,7 @@ import { posts } from "../../../.velite";
 type Collections = typeof veliteConfig.collections;
 type Post = Collections["posts"]["schema"]["_output"];
 
-import { dateToYMDHM } from "lib/date";
+import { dateToYMDHM, SITE_TIME_ZONE } from "lib/date";
 
 const TAG_UNTAGGED = "Untagged";
 
@@ -24,11 +24,6 @@ export function buildPostsDB(postsData: Post[]) {
   const velite = [...postsData].sort((a, b) => {
     return new Date(b.date).getTime() - new Date(a.date).getTime();
   });
-
-  /**
-   * slugs array for pre-rendering
-   */
-  const slugs = velite.map((p) => p.slug);
 
   /**
    * categories with post counts
@@ -76,9 +71,8 @@ export function buildPostsDB(postsData: Post[]) {
   function inTag(t: string) {
     return velite
       .filter(
-        (p) =>
-          (p.tags && p.tags.includes(t)) ||
-          (t === TAG_UNTAGGED && p.tags && p.tags.length === 0),
+        // Untagged must match how `tags` counts it: null and [] both count.
+        (p) => p.tags?.includes(t) || (t === TAG_UNTAGGED && !p.tags?.length),
       )
       .map((p) => ({
         slug: p.slug,
@@ -100,61 +94,28 @@ export function buildPostsDB(postsData: Post[]) {
       }));
   }
 
-  /**
-   * get a single post by slug
-   */
-  function getBySlug(slug: string): Post | undefined {
-    return velite.find((p) => p.slug === slug);
-  }
-
   return {
     velite,
-    slugs,
     categories,
     tags,
     inTag,
     inCategory,
-    getBySlug,
   };
 }
 
 export const posts_db: PostsDB = buildPostsDB(posts);
 
 /**
- * Group posts data by year in an Object
+ * Group posts by year in the site time zone; dates become "YYYY-MM-DD HH:mm".
  */
 export function groupByYear(
-  posts: {
-    slug: string;
-    title: string;
-    date: string | Date;
-  }[],
-): {
-  [year: string]: {
-    slug: string;
-    title: string;
-    date: string;
-  }[];
-} {
-  const postsTree = new Map<
-    number,
-    { slug: string; title: string; date: string }[]
-  >();
-
-  posts.forEach((p) => {
-    const y = new Date(p.date).getFullYear();
-    const entry = {
-      slug: p.slug,
-      title: p.title,
-      date: dateToYMDHM(new Date(p.date)),
-    };
-
-    if (postsTree.has(y)) {
-      postsTree.get(y)!.push(entry);
-    } else {
-      postsTree.set(y, [entry]);
-    }
-  });
-
-  return Object.fromEntries(postsTree);
+  posts: { slug: string; title: string; date: string }[],
+): Record<string, { slug: string; title: string; date: string }[]> {
+  const tree: Record<string, { slug: string; title: string; date: string }[]> =
+    {};
+  for (const p of posts) {
+    const date = dateToYMDHM(new Date(p.date), SITE_TIME_ZONE);
+    (tree[date.slice(0, 4)] ??= []).push({ slug: p.slug, title: p.title, date });
+  }
+  return tree;
 }

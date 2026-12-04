@@ -42,34 +42,3 @@ export function useViewWidth() {
 
   return viewWidth
 }
-
-// 尽量少用，因为会一直重新刷新组件占用cpu
-export function useScrollTop() {
-  const [scrollTop, setScrollTop] = useState(globalThis.scrollY)
-
-  // subscribe scroll to get view height
-  // for safari compability
-  useEffect(() => {
-    const handler = () => {
-      setScrollTop(globalThis.scrollY)
-    }
-    const throttled = throttle(handler, 50)
-    globalThis.addEventListener("scroll", throttled)
-    return () => {
-      globalThis.addEventListener("scroll", throttled)
-    }
-  }, [])
-
-  return scrollTop
-}
-
-export function useMouseCoor() {
-  const [mouseCoor, setMouseCoor] = useState([0, 0])
-  useEffect(() => {
-    const handler = throttle((e: PointerEvent) => setMouseCoor([e.clientX, e.clientY]), 16)//60fps
-    document.addEventListener('pointermove', handler)
-    return () => document.removeEventListener('pointermove', handler)
-  }, [])
-
-  return mouseCoor
-}

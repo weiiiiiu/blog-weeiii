@@ -1,65 +1,27 @@
 import type { CompileOptions } from "@mdx-js/mdx";
-import React from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import * as prod from 'react/jsx-runtime';
 
+let mdx: Promise<typeof import("@mdx-js/mdx")> | undefined;
+const loadMdx = () => (mdx ??= import("@mdx-js/mdx"));
 
-let compile: undefined | typeof import("@mdx-js/mdx").compile = undefined;
-let runSync: undefined | typeof import("@mdx-js/mdx").runSync = undefined;
-
-const initImport = async () => {
-  if (!compile) {
-    compile = await (import("@mdx-js/mdx")).then(m => m.compile)
-    runSync = await (import("@mdx-js/mdx")).then(m => m.runSync)
-  }
-}
-
-export async function toMdxCode(src: string, options?: Partial<CompileOptions>) {
-  if (!compile) {
-    await initImport()
-  }
+/**
+ * Compile Markdown to an MDX function body (evaluated by MDXContent).
+ *
+ * Text that is fine in Markdown but invalid MDX ("a <b", an unclosed "{") is
+ * retried as plain Markdown, so one memo can never ship code that crashes the
+ * page. Raw HTML is dropped in that fallback.
+ */
+export async function toMdxCode(
+  src: string,
+  options: Partial<CompileOptions> = {},
+) {
+  const { compile } = await loadMdx();
+  const opts = { ...options, outputFormat: "function-body" as const };
   try {
-    const code = String(await compile!(src, {
-      outputFormat: 'function-body',
-      ...options,
-    }))
-    return {
-      code,
-    }
+    return { code: String(await compile(src, opts)) };
   } catch (error) {
-    console.error("[mdx.ts]error occured when compiling:", error)
-    return {
-      code: "compile error",
-    }
-  }
-}
-
-export async function toHTML(src: string, options?: Partial<CompileOptions>, type: "md" | "mdx" = "md") {
-  if (!compile) {
-    await initImport()
-  }
-
-  try {
-    if (type === "md") {
-      const code = String(await compile!(src, {
-        outputFormat: 'function-body',
-      }))
-
-      return renderToStaticMarkup(
-        React.createElement(runSync!(
-          code,
-          {
-            ...prod
-          }
-        ).default)
-      )
-
-    } else {
-      return "This article is written in mdx format, which is not compatible with rss. Please visit the original site."
-    }
-  }
-  catch (error) {
-    console.error("[mdx.ts ]error occured when compiling:", error)
-    return "compile error"
+    console.warn(
+      `[compile.ts] invalid MDX, falling back to plain Markdown: ${(error as Error).message}`,
+    );
+    return { code: String(await compile(src, { ...opts, format: "md" })) };
   }
 }

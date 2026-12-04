@@ -1,187 +1,105 @@
-import { throttle } from "../throttle";
 import type { Engine, Match, Result, SearchConfig, SearchObj } from "./common";
 
-/**
- * Config for creating a Naive search engine
- *
- * @template T - The search object type (must extend SearchObj with at least `id`)
- * @template R - The result type (must extend Result with `id` and `matches`)
- */
 interface Config<T extends SearchObj, R extends Result> {
   /** Data to search in */
-  data: T[]
-  /** Fields to search (must be string fields in T, except 'tags' which is string[]) */
-  field: Array<keyof T>
-  /** Callback when results are ready */
-  notifier: (res: R[]) => void
-  /** Disable throttled streaming notifications */
-  disableStreamNotify?: boolean
-  /**
-   * Build a result object from the source object and matches.
-   * This function determines what fields are included in the result.
-   *
-   * @example
-   * // Return only id and matches (minimal)
-   * buildResult: (obj, matches) => ({ id: obj.id, matches })
-   *
-   * @example
-   * // Include title from source object
-   * buildResult: (obj, matches) => ({ id: obj.id, title: obj.title, matches })
-   */
-  buildResult: (obj: T, matches: Match[]) => R
+  data: T[];
+  /** Fields to search. `tags` matches whole tags; other fields (string or string[]) match substrings. */
+  field: Array<keyof T>;
+  /** Build a result from the source object and its matches, e.g. `(obj, matches) => ({ id: obj.id, matches })` */
+  buildResult: (obj: T, matches: Match[]) => R;
 }
 
-export interface Naive<T extends SearchObj = SearchObj> extends Engine<T> {
-  search: (patterns: string[], config?: SearchConfig<T>) => Promise<void>
+export interface Naive<T extends SearchObj = SearchObj, R extends Result = Result>
+  extends Engine<T> {
+  fields: Array<keyof T>;
+  search: (patterns: string[], config?: SearchConfig<T>) => R[];
 }
 
-export function createNaive<T extends SearchObj, R extends Result>(engineConf: Config<T, R>): Naive<T> {
+type Text = { raw: string; lower: string };
+type Matcher = { word: string; find: (lower: string) => number };
 
-  const throttledNotify = engineConf.disableStreamNotify ? undefined : throttle(engineConf.notifier, 125)
+/**
+ * Naive in-memory search.
+ *
+ * Granularity is one object; all patterns must hit the same field.
+ * Patterns are an ordered AND with partial matching: [p1], [p1, p2], [p1, p2, p3]
+ * can match, [p2] alone cannot — earlier words weigh more, and the first miss
+ * stops matching that field. Results are ranked by the number of matched words.
+ * Pure Latin words match on word boundaries; anything else (CJK, "c++") is a
+ * substring match, since the browser has no word segmenter for Chinese.
+ */
+export function createNaive<T extends SearchObj, R extends Result>(
+  conf: Config<T, R>,
+): Naive<T, R> {
+  // Lower-case every searchable field once instead of on every keystroke.
+  const docs = conf.data.map((obj) => {
+    const texts = new Map<keyof T, Text>();
+    for (const f of conf.field) {
+      const v = obj[f];
+      const raw =
+        typeof v === "string" ? v : Array.isArray(v) ? v.join(" ") : undefined;
+      if (f !== "tags" && raw) texts.set(f, { raw, lower: raw.toLowerCase() });
+    }
+    return { obj, texts };
+  });
 
-  /**
-   * find all pattern locations in string s
-   * matches is AND
-   */
-  const matchPatterns = (s: string, patterns: string[]): { word: string; index: number }[] => {
-    const res: { word: string; index: number }[] = []
+  const toMatcher = (p: string): Matcher => {
+    const word = p.toLowerCase();
+    if (/^[a-z]+$/.test(word)) {
+      const re = new RegExp(`\\b${word}\\b`);
+      return { word, find: (s) => s.search(re) };
+    }
+    return { word, find: (s) => s.indexOf(word) };
+  };
 
-    for (const p of patterns) {
-      if (!/^[A-Za-z]+$/.test(p)) {
-        // 带中文直接返回，分词在浏览器没法
-        const index = s.indexOf(p)
-        if (index !== -1) {
-          res.push({ word: p, index: index })
-        } else {
-          break // once pattern match fails then return false
-        }
-      } else {
-        // English with word split
-        const reg = new RegExp(`\\b${p}\\b`, 'i');
-        const match = reg.exec(s);
-        if (match) {
-          res.push({ word: p, index: match.index })
-        } else {
-          break // once pattern match fails then return false
-        }
+  const findInDoc = (
+    { obj, texts }: (typeof docs)[number],
+    patterns: string[],
+    matchers: Matcher[],
+    fields: Array<keyof T>,
+  ): R | null => {
+    for (const f of fields) {
+      if (f === "tags") {
+        const hit = (obj.tags ?? []).filter((t) => patterns.includes(t));
+        if (hit.length > 0) return conf.buildResult(obj, hit.map((word) => ({ word })));
+        continue;
       }
-    }
 
-    return res
-  }
-
-  /**
-   * Find if all strings in an array are in a search Object
-   * 以 SearchObj为粒度的搜索
-   *
-   * 目前的实现非跨field搜索，也就是如果有多个关键词，需要同在一个 field 中出现
-   *
-   * 关键词之间为连续匹配的 And 逻辑，但不完全，会 Partial match 靠前的词
-   * 比如可以匹配到 [p1] [p1, p2] [p1, p2, p3]，越靠前的关键词越重要
-   * 不能匹配到 [p2] [p2, p3], 至于 [p1, p3] 相当于 [p1]
-   * 是由 matchPatterns 的 break 时机控制的。目的是在保证结果可用的情况下，尽量减少匹配次数
-   *
-   * tag 除外，特殊机制，全匹配
-   *
-   * 最后外面的结果排序是按关键词个数来的
-   */
-  const findInObject = (patterns: string[], obj: T, fields: Array<keyof T>): R | null => {
-    for (const field of fields) {
-      if (!(field in obj)) continue
-
-      
-
-      if (field === "tags") {
-        const tags = obj[field] as string[] | undefined
-        if (!tags) continue
-
-        const matched_tags = tags.filter(t => patterns.includes(t))
-        
-        if (matched_tags.length > 0) {
-          const matches = matched_tags.map(t => ({ word: t })) satisfies Match[]
-          return engineConf.buildResult(obj, matches)
-        }
-      } else {
-        // other string fields
-        const fieldValue = obj[field]
-        if (typeof fieldValue !== 'string') continue
-
-        // search in lower case mode
-        const indexs = matchPatterns(fieldValue.toLowerCase(), patterns.map(p => p.toLowerCase()))
-
-        // build result
-        if (indexs.length !== 0) {
-          const matches = indexs.map(i => {
-            const start = Math.max(0, i.index - 10)
-            const end = Math.min(fieldValue.length, i.index + 40)
-
-            return {
-              word: i.word,
-              excerpt: field !== "title" ? fieldValue.slice(start, end).replaceAll("\n", "") : undefined
-            } satisfies Match
-          })
-
-          return engineConf.buildResult(obj, matches)
-        }
+      const text = texts.get(f);
+      if (!text) continue;
+      const matches: Match[] = [];
+      for (const m of matchers) {
+        const i = m.find(text.lower);
+        if (i === -1) break;
+        matches.push({
+          word: m.word,
+          excerpt:
+            f === "title"
+              ? undefined
+              : text.raw.slice(Math.max(0, i - 10), i + 40).replaceAll("\n", ""),
+        });
       }
+      if (matches.length > 0) return conf.buildResult(obj, matches);
     }
+    return null;
+  };
 
-    return null
-  }
+  const search = (patterns: string[], config?: SearchConfig<T>): R[] => {
+    patterns = patterns.map((s) => s.trim()).filter(Boolean);
+    if (patterns.length === 0) return [];
 
-  /**
-   * Resolve search fields from SearchConfig
-   * Returns narrowed fields if valid subset provided, otherwise returns all configured fields
-   */
-  const resolveFields = (config?: SearchConfig<T>): Array<keyof T> => {
-    if (!config?.fields || config.fields.length === 0) {
-      return engineConf.field
+    const requested = config?.fields?.filter((f) => conf.field.includes(f));
+    const fields = requested?.length ? requested : conf.field;
+    const matchers = patterns.map(toMatcher);
+
+    const results: R[] = [];
+    for (const doc of docs) {
+      const r = findInDoc(doc, patterns, matchers, fields);
+      if (r) results.push(r);
     }
+    // Stable sort: equal ranks keep data order (newest first).
+    return results.sort((a, b) => b.matches.length - a.matches.length);
+  };
 
-    // Validate that all requested fields are in the configured fields
-    const validFields = config.fields.filter(f => engineConf.field.includes(f))
-    return validFields.length > 0 ? validFields : engineConf.field
-  }
-
-  /**
-   * Main search function
-   */
-  const search = async (patterns: string[], config?: SearchConfig<T>): Promise<void> => {
-    // Normalize patterns
-    patterns = patterns.map(s => s.trim()).filter(v => v !== "")
-    if (patterns.length === 0) {
-      engineConf.notifier([])
-      return
-    }
-
-    const fields = resolveFields(config)
-
-    const results: R[] = []
-
-    // Create search tasks
-    const tasks = engineConf.data.map(obj => {
-      return new Promise<void>(resolve => {
-        const result = findInObject(patterns, obj, fields)
-        if (result) {
-          results.push(result)
-          // Stream notify if enabled
-          if (throttledNotify) {
-            throttledNotify([...results])
-          }
-        }
-        resolve()
-      })
-    })
-
-    await Promise.all(tasks)
-
-    // Sort by match count (more matches = higher rank)
-    if (results.length > 1) {
-      results.sort((a, b) => b.matches.length - a.matches.length)
-    }
-
-    engineConf.notifier([...results])
-  }
-
-  return { search }
+  return { fields: conf.field, search };
 }

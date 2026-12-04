@@ -29,9 +29,27 @@ type Props = {
   iconEle: React.RefObject<HTMLDivElement | null>;
 };
 
-function getPostPath(result: PostSearchResult) {
-  const id = result.id.substring(0, result.id.lastIndexOf(".")) || result.id;
-  return `/posts/${id}`;
+const getPostPath = (result: PostSearchResult) => `/posts/${result.id}`;
+
+const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** Wrap every occurrence of `words` (case-insensitive) in <mark>. */
+function highlightSlot(s: string, words: string | string[] | undefined) {
+  const list = (typeof words === "string" ? [words] : (words ?? [])).filter(
+    Boolean,
+  );
+  if (list.length === 0) return s;
+  // split() with one capture group puts the matches at odd indices.
+  const parts = s.split(new RegExp(`(${list.map(escapeRegExp).join("|")})`, "gi"));
+  return parts.map((part, i) =>
+    i % 2 === 1 ? (
+      <mark key={i} className="text-accent bg-transparent">
+        {part}
+      </mark>
+    ) : (
+      <span key={i}>{part}</span>
+    ),
+  );
 }
 
 function SearchBox({ outSetSearch: outShow, outIsShow, iconEle }: Props) {
@@ -44,6 +62,7 @@ function SearchBox({ outSetSearch: outShow, outIsShow, iconEle }: Props) {
 
   const initData = useCallback(async () => {
     const response = await fetch(`/data/${POSTS_SEARCH_INDEX_FILE}`);
+    if (!response.ok) throw new Error(`search index: HTTP ${response.status}`);
     const data = (await response.json()) as PostSearchObj[];
 
     return {
@@ -153,36 +172,6 @@ function SearchBox({ outSetSearch: outShow, outIsShow, iconEle }: Props) {
       }
     },
     [close, navigate, res, selected],
-  );
-
-  const highlightSlot = useCallback(
-    (s: string, patterns: string | string[] | undefined) => {
-      if (!patterns) return s;
-
-      if (typeof patterns === "string") {
-        patterns = [patterns];
-      }
-
-      const regexPattern = new RegExp(`(${patterns.join("|")})`, "gi");
-      const matches = s.split(regexPattern);
-
-      return (
-        <>
-          {matches.map((match, index) => {
-            if (regexPattern.test(match)) {
-              return (
-                <mark key={index} className="text-accent bg-transparent">
-                  {match}
-                </mark>
-              );
-            } else {
-              return <span key={index}>{match}</span>;
-            }
-          })}
-        </>
-      );
-    },
-    [],
   );
 
   return (

@@ -1,6 +1,10 @@
 import { Feed, type Item } from "feed";
 import fs from 'fs';
-import { toHTML } from "lib/md-compile/compile";
+import { run } from "@mdx-js/mdx";
+import { toMdxCode } from "lib/md-compile/compile";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import * as runtime from "react/jsx-runtime";
 import { siteInfo } from "site.config";
 import type veliteConfig from '../../../velite.config';
 import { buildPostsDB } from './posts';
@@ -8,6 +12,13 @@ import { buildPostsDB } from './posts';
 type Collections = typeof veliteConfig.collections;
 type Post = Collections['posts']['schema']['_output'];
 type Memo = Collections['memos']['schema']['_output'];
+
+/** Markdown → static HTML */
+async function toHTML(src: string) {
+  const { code } = await toMdxCode(src)
+  const { default: Content } = await run(code, { ...runtime, baseUrl: import.meta.url })
+  return renderToStaticMarkup(React.createElement(Content))
+}
 
 /**
  * Build RSS feed items from posts and memos data
@@ -77,7 +88,7 @@ async function buildMemoItem(memosData: Memo[]): Promise<Item | null> {
 
   // Compile memo contents to HTML
   const memoContents = await Promise.all(
-    recentMemos.map(m => toHTML(m.content, {}, "md"))
+    recentMemos.map(m => toHTML(m.content))
   )
 
   const htmlContent = memoContents

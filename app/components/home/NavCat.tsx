@@ -1,5 +1,4 @@
-import { throttle } from "lib/throttle";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 type Props = {
@@ -10,38 +9,25 @@ type Props = {
 
 export default function NavCat({ items, current, setCurrent }: Props) {
   const ref = useRef<HTMLElement>(null);
-  const [isMouseInside, setIsMouseInside] = useState(false);
   const { t } = useTranslation();
 
+  // Map vertical wheel to horizontal scrolling of the bar, but only while the
+  // bar can still move that way; otherwise the page scrolls as usual.
   useEffect(() => {
-    const handleMouseEnter = () => setIsMouseInside(true);
-    const handleMouseLeave = () => setIsMouseInside(false);
-
-    if (ref.current) {
-      ref.current.addEventListener("mouseenter", handleMouseEnter);
-      ref.current.addEventListener("mouseleave", handleMouseLeave);
-    }
-
-    const handleWheel = function (e: WheelEvent) {
-      if (ref.current && isMouseInside) {
-        e.preventDefault();
-        ref.current.scrollLeft += e.deltaY;
-      }
+    const nav = ref.current;
+    if (!nav) return;
+    const onWheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return; // trackpad swipe
+      const max = nav.scrollWidth - nav.clientWidth;
+      const canMove =
+        e.deltaY < 0 ? nav.scrollLeft > 0 : nav.scrollLeft < max - 1;
+      if (max <= 0 || !canMove) return;
+      e.preventDefault();
+      nav.scrollLeft += e.deltaY;
     };
-    const throttledWheel = throttle(handleWheel, 20);
-
-    window.addEventListener("wheel", throttledWheel, { passive: false });
-
-    const r = ref.current;
-
-    return () => {
-      window.removeEventListener("wheel", throttledWheel);
-      if (r) {
-        r.removeEventListener("mouseenter", handleMouseEnter);
-        r.removeEventListener("mouseleave", handleMouseLeave);
-      }
-    };
-  });
+    nav.addEventListener("wheel", onWheel, { passive: false });
+    return () => nav.removeEventListener("wheel", onWheel);
+  }, []);
 
   return (
     <nav

@@ -9,7 +9,7 @@ export default {
     const paths = await getStaticPaths();
     const dyn_paths = await getDynamicPaths();
 
-    return ["/", ...paths, ...dyn_paths, "/test/a", "/404"];
+    return ["/", ...paths, ...dyn_paths, "/404"];
   },
   future: {
     v8_middleware: true,

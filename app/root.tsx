@@ -33,12 +33,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
           dangerouslySetInnerHTML={{
             __html: `
               (function() {
-                var theme = localStorage.getItem("theme");
-                if (theme === "system" || !theme) {
+                var theme = null;
+                try { theme = localStorage.getItem("theme"); } catch (e) {}
+                if (theme !== "light" && theme !== "dark") {
                   theme = window.matchMedia("(prefers-color-scheme: dark)").matches
                     ? "dark" : "light";
                 }
-                console.debug("theme", theme);
                 document.documentElement.classList.add(theme);
               })();
             `,

@@ -2,6 +2,7 @@ import rehypeHighlight from "rehype-highlight";
 import rehypeSlug from "rehype-slug";
 import remarkGfm from "remark-gfm";
 import { defineConfig, s } from "velite";
+import { isValidDate, parseDate } from "./lib/date";
 import { buildMemoCsrData, splitMemo } from "./lib/data/server/memos";
 import { buildRss, buildSiteMap } from "./lib/data/server/rss";
 import { buildSearchIndex } from "./lib/data/server/searchindex";
@@ -10,6 +11,14 @@ import { rehypeImageLoading } from "./lib/rehype/rehype-image-loading";
 
 // `s` is extended from Zod with some custom schemas,
 // you can also import re-exported `z` from `velite` if you don't need these extension schemas.
+
+// Replaces s.isodate(), which reads "2026-09-08 23:06:00" in the build machine's
+// time zone. Timezone-less dates are written in siteInfo.timeZone.
+const siteDate = () =>
+  s
+    .string()
+    .refine((v) => isValidDate(parseDate(v)), "Invalid date string")
+    .transform((v) => parseDate(v).toISOString());
 
 export default defineConfig({
   collections: {
@@ -21,7 +30,7 @@ export default defineConfig({
           title: s.string().max(99), // Zod primitive type
           slug: s.path().transform((p) => p.split("/").pop()!), // url
           // slug: s.path(), // auto generate slug from file path
-          date: s.isodate(), // input Date-like string, output ISO Date string.
+          date: siteDate(), // output ISO string (UTC)
           description: s.string().nullish(),
           cover: s.image().nullish(), // input image relative path, output image object with blurImage.
           draft: s.boolean().default(false),
@@ -62,7 +71,7 @@ export default defineConfig({
         .object({
           title: s.string().max(99),
           file_path: s.path(),
-          date: s.isodate(),
+          date: siteDate(),
           description: s.string().nullish(),
           word_count: s.metadata().transform((m) => m.wordCount),
           draft: s.boolean().default(false),

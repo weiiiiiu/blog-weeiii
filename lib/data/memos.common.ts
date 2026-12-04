@@ -10,6 +10,15 @@ export interface MemoInfo {
 }
 
 export const INFOFILE = "status.json";
+/** Memos per CSR page file: public/data/memos/{page}.json */
+export const MEMO_PAGE_SIZE = 10;
+export const MEMO_CSR_API = "/data/memos";
+
+export async function fetchJson<T>(url: string): Promise<T> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`GET ${url}: HTTP ${res.status}`);
+  return res.json() as Promise<T>;
+}
 
 export interface MemoPost {
   id: string; // Heading2 title
