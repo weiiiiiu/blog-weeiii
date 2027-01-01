@@ -1,7 +1,5 @@
-import { parseDate } from "lib/date";
 import { Folder } from "lucide-react";
 import { Link } from "react-router";
-import useDateI18n from "~/hooks/use-date-i18n";
 
 type PostType = {
   slug: string;
@@ -13,41 +11,32 @@ type PostType = {
 
 type Props = {
   post: PostType;
-  index: number;
+  dateLabel: string;
 };
 
-export default function ArticleItem({ post, index }: Props) {
-  const { dateI18n } = useDateI18n();
-
+export default function ArticleItem({ post, dateLabel }: Props) {
   return (
     <Link
       to={`/posts/${post.slug}`}
-      className="article-card group relative block min-h-24 cursor-pointer max-md:min-h-21"
+      className="article-card group relative block pb-10 pl-6 @2xl:pl-9"
     >
-      <div className="relative py-4 pb-10">
-        {/* Meta: date + category */}
-        <div className="text-text-gray-2 my-2">
-          <span className="text-sm font-medium">
-            {dateI18n(parseDate(post.date), "dateNatural")}
-          </span>
-          <Folder size="1em" className="mr-1 mb-0.5 ml-2 inline" />
-          <span className="inline-block text-sm font-medium">
+      <span className="bg-accent-hover ring-bg group-hover:bg-accent absolute top-3 left-[-0.5px] size-2.5 -translate-1/2 rounded-full ring-4" />
+      <div className="text-text-gray mb-1.5 flex items-center text-sm leading-6">
+        <time dateTime={post.date.replace(" ", "T")}>{dateLabel}</time>
+        {post.categories && (
+          <>
+            <Folder size="1em" className="mr-1 ml-2" />
             {post.categories}
-          </span>
-        </div>
-
-        {/* Title + Description container with hover effect */}
-        <div className="post-container">
-          {/* Title */}
-          <span className="title text-xl font-medium max-md:text-xl">
-            {post.title}
-          </span>
-
-          {/* Description */}
-          <div className="text-text-secondary my-2 text-sm">
+          </>
+        )}
+      </div>
+      <div className="post-container">
+        <span className="title text-xl font-medium">{post.title}</span>
+        {post.description && (
+          <div className="text-text-secondary mt-2 text-sm leading-relaxed">
             {post.description}
           </div>
-        </div>
+        )}
       </div>
     </Link>
   );
