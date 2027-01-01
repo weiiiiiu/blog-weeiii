@@ -126,9 +126,9 @@ export default function BlogPost({ loaderData }: Route.ComponentProps) {
       </ReadingColumn>
 
       <TableOfContents
+        key={post.slug}
         flatItems={headings}
         currentIndex={currentIndex}
-        isViewing={isViewing}
         isMobileOpen={isMobileTocOpen}
         onClose={() => setIsMobileTocOpen(false)}
         onScrollTo={scrollTo}
@@ -149,9 +149,15 @@ const minWidth = 480;
 
 function ReadingColumn({ children }: { children: ReactNode }) {
   const frame = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ start: number; width: number } | null>(null);
+  const column = useRef<HTMLDivElement>(null);
+  const drag = useRef<{
+    pointer: number;
+    x: number;
+    start: number;
+    next: number;
+  } | null>(null);
   const [preferred, setPreferred] = useState(defaultWidth);
-  const [limit, setLimit] = useState(1360);
+  const [limit, setLimit] = useState(defaultWidth);
   const width = Math.min(preferred, limit);
 
   useEffect(() => {
@@ -159,12 +165,10 @@ function ReadingColumn({ children }: { children: ReactNode }) {
     if (!el) return;
     try {
       const saved = Number(localStorage.getItem(widthKey));
-      if (saved >= minWidth && saved <= 1360) setPreferred(saved);
+      if (Number.isFinite(saved) && saved >= minWidth) setPreferred(saved);
     } catch {}
     const observer = new ResizeObserver(([entry]) => {
-      setLimit(
-        Math.max(minWidth, Math.min(1360, Math.floor(entry.contentRect.width))),
-      );
+      setLimit(Math.max(minWidth, Math.floor(entry.contentRect.width)));
     });
     observer.observe(el);
     return () => observer.disconnect();
@@ -177,64 +181,104 @@ function ReadingColumn({ children }: { children: ReactNode }) {
     } catch {}
   }
 
+  function finish(pointer: number, commit: boolean) {
+    const pending = drag.current;
+    if (!pending || pending.pointer !== pointer) return;
+    drag.current = null;
+    column.current?.style.removeProperty("--drag-width");
+    if (commit && pending.next !== pending.start) save(pending.next);
+  }
+
   return (
     <div className="reading-frame" ref={frame}>
       <div
+        ref={column}
         className="reading-column px-5 py-15 max-sm:py-12"
         style={{ "--reading-width": width + "px" } as CSSProperties}
       >
         {children}
-        <div className="reading-rail">
+        {([-1, 1] as const).map((side) => (
           <div
-            className="reading-grip"
-            role="separator"
-            aria-orientation="vertical"
-            aria-label="正文宽度"
-            aria-valuemin={minWidth}
-            aria-valuemax={limit}
-            aria-valuenow={width}
-            aria-valuetext={width + " 像素"}
-            title="拖动调整正文宽度，双击恢复默认"
-            tabIndex={0}
-            onPointerDown={(event) => {
-              if (!event.isPrimary || event.button !== 0) return;
-              event.currentTarget.setPointerCapture(event.pointerId);
-              drag.current = { start: event.clientX, width };
-            }}
-            onPointerMove={(event) => {
-              if (
-                !drag.current ||
-                !event.currentTarget.hasPointerCapture(event.pointerId)
-              )
-                return;
-              const next =
-                drag.current.width + 2 * (event.clientX - drag.current.start);
-              setPreferred(
-                Math.max(minWidth, Math.min(limit, Math.round(next))),
-              );
-            }}
-            onLostPointerCapture={() => {
-              if (drag.current) save(preferred);
-              drag.current = null;
-            }}
-            onDoubleClick={() => save(defaultWidth)}
-            onKeyDown={(event) => {
-              const step = event.shiftKey ? 64 : 16;
-              const values: Record<string, number> = {
-                ArrowLeft: Math.max(minWidth, width - step),
-                ArrowRight: Math.min(limit, width + step),
-                Home: minWidth,
-                End: limit,
-                Enter: defaultWidth,
-              };
-              if (!(event.key in values)) return;
-              event.preventDefault();
-              save(values[event.key]);
-            }}
+            key={side}
+            className="reading-rail"
+            data-side={side === 1 ? "right" : "left"}
           >
-            <span>{width}px</span>
+            <div
+              className="reading-grip"
+              role="separator"
+              aria-orientation="vertical"
+              aria-label={side === 1 ? "正文宽度，右侧" : "正文宽度，左侧"}
+              aria-valuemin={minWidth}
+              aria-valuemax={limit}
+              aria-valuenow={width}
+              aria-valuetext={width + " 像素"}
+              tabIndex={0}
+              onPointerDown={(event) => {
+                if (!event.isPrimary || event.button !== 0 || drag.current)
+                  return;
+                event.currentTarget.setPointerCapture(event.pointerId);
+                drag.current = {
+                  pointer: event.pointerId,
+                  x: event.clientX,
+                  start: width,
+                  next: width,
+                };
+              }}
+              onPointerMove={(event) => {
+                const grip = event.currentTarget;
+                const bounds = grip.getBoundingClientRect();
+                const y = Math.min(
+                  bounds.height - 36,
+                  Math.max(36, event.clientY - bounds.top),
+                );
+                grip.style.setProperty("--grip-y", y + "px");
+                const pending = drag.current;
+                if (!pending || pending.pointer !== event.pointerId) return;
+                const next =
+                  pending.start + side * 2 * (event.clientX - pending.x);
+                pending.next = Math.max(
+                  minWidth,
+                  Math.min(limit, Math.round(next)),
+                );
+                column.current?.style.setProperty(
+                  "--drag-width",
+                  pending.next + "px",
+                );
+              }}
+              onPointerLeave={(event) => {
+                if (!drag.current)
+                  event.currentTarget.style.removeProperty("--grip-y");
+              }}
+              onPointerUp={(event) => finish(event.pointerId, true)}
+              onPointerCancel={(event) => finish(event.pointerId, false)}
+              onLostPointerCapture={(event) => finish(event.pointerId, false)}
+              onDoubleClick={() => save(defaultWidth)}
+              onKeyDown={(event) => {
+                if (event.key === "Escape" && drag.current) {
+                  finish(drag.current.pointer, false);
+                  return;
+                }
+                if (event.key === "Home" || event.key === "Enter") {
+                  event.preventDefault();
+                  save(defaultWidth);
+                  return;
+                }
+                if (!["ArrowLeft", "ArrowRight", "End"].includes(event.key))
+                  return;
+                event.preventDefault();
+                const step =
+                  (event.shiftKey ? 192 : 48) *
+                  side *
+                  (event.key === "ArrowLeft" ? -1 : 1);
+                save(
+                  event.key === "End"
+                    ? limit
+                    : Math.max(minWidth, Math.min(limit, width + step)),
+                );
+              }}
+            />
           </div>
-        </div>
+        ))}
       </div>
     </div>
   );
