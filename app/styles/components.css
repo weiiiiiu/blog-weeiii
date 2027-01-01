@@ -349,7 +349,6 @@
 
 .reading-frame {
   --toc-space: 0px;
-  padding-inline-end: var(--toc-space);
 }
 
 .reading-column {
@@ -410,15 +409,15 @@
 @media (width >= 64rem) {
   .reading-frame { --toc-space: clamp(240px, 21vw, 288px); }
   .reading-frame + aside {
-    left: auto;
-    right: 0;
+    left: 0;
+    right: auto;
     width: clamp(240px, 21vw, 288px);
     max-width: none;
   }
 }
 
 @media (width >= 40rem) {
-  .reading-frame { padding-inline: 18px calc(var(--toc-space) + 18px); }
+  .reading-frame { padding-inline: calc(var(--toc-space) + 18px) 18px; }
 }
 
 @media (width < 40rem) {
