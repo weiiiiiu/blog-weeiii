@@ -1,5 +1,12 @@
 import { dateToYMDHM, SITE_TIME_ZONE } from "lib/date";
-import { useMemo, useRef, useState } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import { siteInfo } from "site.config";
 import { MDCodeFence } from "~/components/markdown/MDCodeFence";
 import { MDImg } from "~/components/markdown/MDImg";
@@ -92,7 +99,7 @@ export default function BlogPost({ loaderData }: Route.ComponentProps) {
   return (
     <>
       {/* Main article */}
-      <div className="mx-auto min-h-[0.8vh] w-170 px-5 py-15 max-xl:w-[calc(100%-480px)] max-xl:max-w-170 max-lg:w-auto max-lg:max-w-170 max-sm:w-full max-sm:py-12">
+      <ReadingColumn>
         <article className="relative">
           <h1 className="mx-auto mt-0 mb-0 text-center sm:w-4/5">
             {post.title}
@@ -109,13 +116,14 @@ export default function BlogPost({ loaderData }: Route.ComponentProps) {
 
           <section>
             <div className="mt-16 text-right text-sm opacity-50">
-              更新于 {dateToYMDHM(new Date(post.date), SITE_TIME_ZONE).slice(0, 10)}
+              更新于{" "}
+              {dateToYMDHM(new Date(post.date), SITE_TIME_ZONE).slice(0, 10)}
             </div>
           </section>
 
           <Pagination prevPost={prevPost} nextPost={nextPost} />
         </article>
-      </div>
+      </ReadingColumn>
 
       <TableOfContents
         flatItems={headings}
@@ -132,6 +140,103 @@ export default function BlogPost({ loaderData }: Route.ComponentProps) {
         onTocToggle={() => setIsMobileTocOpen((v) => !v)}
       />
     </>
+  );
+}
+
+const widthKey = "blog:reading-width";
+const defaultWidth = 800;
+const minWidth = 480;
+
+function ReadingColumn({ children }: { children: ReactNode }) {
+  const frame = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ start: number; width: number } | null>(null);
+  const [preferred, setPreferred] = useState(defaultWidth);
+  const [limit, setLimit] = useState(1360);
+  const width = Math.min(preferred, limit);
+
+  useEffect(() => {
+    const el = frame.current;
+    if (!el) return;
+    try {
+      const saved = Number(localStorage.getItem(widthKey));
+      if (saved >= minWidth && saved <= 1360) setPreferred(saved);
+    } catch {}
+    const observer = new ResizeObserver(([entry]) => {
+      setLimit(
+        Math.max(minWidth, Math.min(1360, Math.floor(entry.contentRect.width))),
+      );
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  function save(value: number) {
+    setPreferred(value);
+    try {
+      localStorage.setItem(widthKey, String(value));
+    } catch {}
+  }
+
+  return (
+    <div className="reading-frame" ref={frame}>
+      <div
+        className="reading-column px-5 py-15 max-sm:py-12"
+        style={{ "--reading-width": width + "px" } as CSSProperties}
+      >
+        {children}
+        <div className="reading-rail">
+          <div
+            className="reading-grip"
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="正文宽度"
+            aria-valuemin={minWidth}
+            aria-valuemax={limit}
+            aria-valuenow={width}
+            aria-valuetext={width + " 像素"}
+            title="拖动调整正文宽度，双击恢复默认"
+            tabIndex={0}
+            onPointerDown={(event) => {
+              if (!event.isPrimary || event.button !== 0) return;
+              event.currentTarget.setPointerCapture(event.pointerId);
+              drag.current = { start: event.clientX, width };
+            }}
+            onPointerMove={(event) => {
+              if (
+                !drag.current ||
+                !event.currentTarget.hasPointerCapture(event.pointerId)
+              )
+                return;
+              const next =
+                drag.current.width + 2 * (event.clientX - drag.current.start);
+              setPreferred(
+                Math.max(minWidth, Math.min(limit, Math.round(next))),
+              );
+            }}
+            onLostPointerCapture={() => {
+              if (drag.current) save(preferred);
+              drag.current = null;
+            }}
+            onDoubleClick={() => save(defaultWidth)}
+            onKeyDown={(event) => {
+              const step = event.shiftKey ? 64 : 16;
+              const values: Record<string, number> = {
+                ArrowLeft: Math.max(minWidth, width - step),
+                ArrowRight: Math.min(limit, width + step),
+                Home: minWidth,
+                End: limit,
+                Enter: defaultWidth,
+              };
+              if (!(event.key in values)) return;
+              event.preventDefault();
+              save(values[event.key]);
+            }}
+          >
+            <span>{width}px</span>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 

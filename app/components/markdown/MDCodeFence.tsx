@@ -73,6 +73,51 @@ export function MDCodeFence({ children, ...props }: PreProps) {
   );
 }
 
+const diagramColors = {
+  light: [
+    ["#e2f2ff", "#80afee", "#224d85"],
+    ["#f1ecff", "#b09fe9", "#513f80"],
+    ["#dbf7f4", "#62bfb7", "#005c56"],
+    ["#ffe9df", "#e59677", "#7b3618"],
+    ["#e1f7e6", "#7bbf8d", "#145c30"],
+    ["#fdeed6", "#d1a456", "#6c4400"],
+  ],
+  dark: [
+    ["#1e3048", "#4b73a8", "#bcd8ff"],
+    ["#302a46", "#7566a4", "#d7cffc"],
+    ["#103633", "#2b817a", "#afe2dc"],
+    ["#44261a", "#a05e44", "#fbc9b6"],
+    ["#1b3623", "#458157", "#bae2c3"],
+    ["#3d2c0c", "#906a21", "#edd2a6"],
+  ],
+};
+
+function colorDiagram(root: Element, colors: string[][]) {
+  root.querySelectorAll("g.node").forEach((node, i) => {
+    const [fill, line, ink] = colors[i % colors.length];
+    node
+      .querySelectorAll<SVGElement>(
+        ":scope > .label-container, :scope > rect, :scope > polygon, :scope > circle, :scope > path",
+      )
+      .forEach((shape) => {
+        if (!shape.style.fill) shape.style.fill = fill;
+        if (!shape.style.stroke) shape.style.stroke = line;
+      });
+    node.querySelectorAll<SVGElement>("text, tspan").forEach((label) => {
+      if (!label.style.fill) label.style.fill = ink;
+    });
+  });
+
+  const actors = new Map<string, number>();
+  root.querySelectorAll<SVGRectElement>("rect.actor").forEach((actor) => {
+    const key = actor.getAttribute("x") ?? "";
+    if (!actors.has(key)) actors.set(key, actors.size);
+    const [fill, line] = colors[actors.get(key)! % colors.length];
+    actor.style.fill = fill;
+    actor.style.stroke = line;
+  });
+}
+
 let diagramId = 0;
 
 function MermaidBlock({
@@ -100,12 +145,42 @@ function MermaidBlock({
       try {
         const { default: mermaid } = await import("mermaid");
         if (cancelled) return;
+        const dark = theme === "dark";
+        const colors = dark ? diagramColors.dark : diagramColors.light;
+        const [blue, violet, teal, , , amber] = colors;
+        const ink = dark ? "#e0e5ef" : "#323844";
         mermaid.initialize({
           startOnLoad: false,
           securityLevel: "strict",
           suppressErrorRendering: true,
           htmlLabels: false,
-          theme: theme === "dark" ? "dark" : "neutral",
+          theme: "base",
+          themeVariables: {
+            darkMode: dark,
+            background: dark ? "#242424" : "#ffffff",
+            primaryColor: blue[0],
+            primaryBorderColor: blue[1],
+            primaryTextColor: ink,
+            secondaryColor: violet[0],
+            tertiaryColor: teal[0],
+            lineColor: dark ? "#9faabe" : "#78879c",
+            textColor: ink,
+            actorTextColor: ink,
+            actorBkg: blue[0],
+            actorBorder: blue[1],
+            signalColor: dark ? "#a7bded" : "#415f93",
+            signalTextColor: ink,
+            noteBkgColor: amber[0],
+            noteBorderColor: amber[1],
+            noteTextColor: amber[2],
+            labelBoxBkgColor: violet[0],
+            labelBoxBorderColor: violet[1],
+            labelTextColor: violet[2],
+            loopTextColor: ink,
+            clusterBkg: dark ? "#1d292c" : "#f1fbfa",
+            clusterBorder: teal[1],
+            edgeLabelBackground: dark ? "#242424" : "#ffffff",
+          },
           fontFamily: "system-ui, sans-serif",
         });
         const { svg } = await mermaid.render("postDiagram" + ++diagramId, text);
@@ -115,9 +190,12 @@ function MermaidBlock({
           "image/svg+xml",
         ).documentElement;
         if (root.localName !== "svg") throw new Error("Invalid diagram");
+        colorDiagram(root, colors);
         const width = Number(root.getAttribute("viewBox")?.split(/\s+/)[2]);
         setDiagram({
-          url: "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg),
+          url:
+            "data:image/svg+xml;charset=utf-8," +
+            encodeURIComponent(new XMLSerializer().serializeToString(root)),
           width: width || fallbackWidth,
         });
         setFailed(false);
