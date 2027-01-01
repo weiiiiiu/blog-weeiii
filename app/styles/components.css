@@ -365,6 +365,8 @@
 }
 
 .reading-grip {
+  opacity: 0;
+  transition: opacity 120ms ease;
   position: sticky;
   top: 44vh;
   display: grid;
@@ -400,6 +402,7 @@
 }
 
 .reading-grip:is(:hover, :focus-visible, :active) {
+  opacity: 1;
   border-color: currentColor;
 }
 
