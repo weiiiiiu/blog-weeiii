@@ -47,13 +47,20 @@
 }
 
 @media (width >= 64rem) {
+  .heading-track {
+    position: absolute;
+    inset-block: 0.6rem 0;
+    right: calc(100% + 1.25rem + 8px);
+    width: 36px;
+    pointer-events: none;
+  }
+
   .heading-rail {
     display: block;
-    position: fixed;
-    left: 0;
+    position: sticky;
     top: 5rem;
     z-index: 12;
-    width: 36px;
+    pointer-events: auto;
   }
 
   .heading-ticks {

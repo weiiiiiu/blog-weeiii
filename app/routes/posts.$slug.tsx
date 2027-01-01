@@ -109,9 +109,21 @@ export default function BlogPost({ loaderData }: Route.ComponentProps) {
             categories={post.categories}
             tags={post.tags}
           />
-          <div ref={contentRef} className="markdown-wrapper">
-            {/* SSR rendered markdown */}
-            <MDXContent code={post.content_jsx} components={mdxComponents} />
+          <div className="relative">
+            <div ref={contentRef} className="markdown-wrapper">
+              {/* SSR rendered markdown */}
+              <MDXContent code={post.content_jsx} components={mdxComponents} />
+            </div>
+            <div className="heading-track">
+              <TableOfContents
+                key={post.slug}
+                flatItems={headings}
+                currentIndex={currentIndex}
+                isMobileOpen={isMobileTocOpen}
+                onClose={() => setIsMobileTocOpen(false)}
+                onScrollTo={scrollTo}
+              />
+            </div>
           </div>
 
           <section>
@@ -124,15 +136,6 @@ export default function BlogPost({ loaderData }: Route.ComponentProps) {
           <Pagination prevPost={prevPost} nextPost={nextPost} />
         </article>
       </ReadingColumn>
-
-      <TableOfContents
-        key={post.slug}
-        flatItems={headings}
-        currentIndex={currentIndex}
-        isMobileOpen={isMobileTocOpen}
-        onClose={() => setIsMobileTocOpen(false)}
-        onScrollTo={scrollTo}
-      />
 
       {/* Float buttons */}
       <FloatButtons
