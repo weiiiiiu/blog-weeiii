@@ -334,10 +334,51 @@
       overflow-wrap: normal;
       tab-size: 4;
     }
-    .md-diagram-scroll {
+    .md-diagram[data-preview="true"] {
+      position: relative;
+      margin-block: 1.3em;
+      border: none;
+      border-radius: 0;
+      background: transparent;
+      overflow: visible;
+    }
+
+    .md-diagram[data-preview="true"] .md-toolbar {
+      position: absolute;
+      top: -0.8rem;
+      right: 0;
+      z-index: 2;
+      gap: 0.1rem;
+      padding: 0.15rem;
+      border: 1px solid var(--reading-line);
+      border-radius: 9px;
       background: var(--bg);
+      box-shadow: 0 2px 10px var(--shadow-bg);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 120ms ease;
+    }
+
+    .md-diagram[data-preview="true"] .md-toolbar > span { display: none; }
+
+    .md-diagram[data-preview="true"]:is(:hover, :focus-within) .md-toolbar {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .md-diagram-scroll {
       overflow-x: auto;
-      padding: 1rem;
+      scrollbar-width: thin;
+    }
+
+    @media (hover: none) {
+      .md-diagram[data-preview="true"] .md-toolbar {
+        position: static;
+        width: fit-content;
+        margin: 0 0 0.5rem auto;
+        opacity: 1;
+        pointer-events: auto;
+      }
     }
     .md-diagram-scroll img {
       max-width: none;
