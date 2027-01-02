@@ -3,13 +3,12 @@ title: 《深入理解 AI Agent》第一章：AI Agent 入门（转载）
 date: 2026-12-16T18:14:00-08:00
 categories: 开发
 tags:
-  - AI Agent
-  - 李博杰
-  - 转载
-description: 转载李博杰《深入理解 AI Agent：设计原理与工程实践》第一章：现代 Agent = LLM + 上下文 + 工具，Model + Harness 的生产实现分工。原文 Apache License 2.0 开源。
+  - Agent
+description: >-
+  转载李博杰《深入理解 AI Agent：设计原理与工程实践》第一章：现代 Agent = LLM + 上下文 + 工具，Model + Harness
+  的生产实现分工。原文 Apache License 2.0 开源。
 draft: false
 ---
-
 > 本文转载自李博杰《深入理解 AI Agent：设计原理与工程实践》第一章，原文：https://github.com/bojieli/ai-agent-book/blob/main/book/chapter1.md
 >
 > Copyright 2025 Bojie Li. Licensed under the Apache License, Version 2.0（http://www.apache.org/licenses/LICENSE-2.0）。正文未作修改，仅将配图链接改为绝对地址。
