@@ -2,16 +2,9 @@
 title: Winc、OpenIDEA、VS Code、IntelliJ IDEA：四个编辑器怎么选
 date: 2026-12-03T23:31:00-08:00
 categories: 开发
-tags:
-  - 编辑器
-  - Winc
-  - OpenIDEA
-  - VS Code
-  - IntelliJ IDEA
 description: 一张表讲清四个编辑器的定位、速度、插件和价格，再按四个真实场景给选法。
 draft: false
 ---
-
 ## 一句话
 
 四个里没有全能冠军，只有分工：Winc 最快最轻但没有插件，OpenIDEA 是轻量版 IDEA 的样子但还年轻，VS Code 插件最多、什么都能干，IDEA 最重但 Java/Kotlin 上没人替得了。
