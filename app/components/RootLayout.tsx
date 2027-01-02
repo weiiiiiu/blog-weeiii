@@ -101,21 +101,13 @@ function NavigationProgress() {
  * Used as a layout route in routes.ts
  */
 export default function RootLayout() {
-  const location = useLocation();
-  const isMemoPage =
-    location.pathname === "/memos" || location.pathname.startsWith("/memos");
-
   return (
     <>
       <InitialProgress />
       <NavigationProgress />
-      <Topbar
-        hideSearch={isMemoPage}
-        placeHolder={!isMemoPage}
-        className={isMemoPage ? "border-ui-line-gray-2 border-b" : undefined}
-      />
+      <Topbar />
       <Outlet />
-      {!isMemoPage && <Footer />}
+      <Footer />
       <PrefetchManager />
     </>
   );

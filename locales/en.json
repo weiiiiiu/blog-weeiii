@@ -1,7 +1,7 @@
 {
   "ui": {
     "posts": "Posts",
-    "memos": "Memos",
+    "categories": "Categories",
     "about": "About",
     "photos": "Photos",
     "allPosts": "All Posts",
@@ -13,10 +13,6 @@
     "toc": "Contents",
     "friends": "Friends",
     "search": "Search",
-    "timeJustNow": "just now",
-    "timeMinutesAgo": "{{count}} min ago",
-    "timeHoursAgo": "{{count}} hr ago",
-    "timeDaysAgo": "{{count}} days ago",
     "blogTitle": "{{author}}'s Blog",
     "categoriesTags": "Categories & Tags",
     "rss": "RSS",
@@ -30,12 +26,8 @@
     "searching": "Searching...",
     "noResults": "No results found",
     "searchResults": "{{count}} results found",
-    "wordCount": "{{count}} words",
-    "expandText": "Expand",
-    "collapseText": "Collapse",
     "loading": "Loading...",
     "imageRetry": "Image failed to load. Click to retry",
-    "mobileMenu": "Menu",
     "siteDescription": "A personal blog about work and life"
   }
 }

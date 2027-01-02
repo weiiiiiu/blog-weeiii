@@ -1,7 +1,7 @@
 {
   "ui": {
     "posts": "記事",
-    "memos": "メモ",
+    "categories": "カテゴリ",
     "about": "紹介",
     "photos": "写真",
     "allPosts": "すべての記事",
@@ -13,10 +13,6 @@
     "toc": "目次",
     "friends": "友達",
     "search": "検索",
-    "timeJustNow": "たった今",
-    "timeMinutesAgo": "{{count}}分前",
-    "timeHoursAgo": "{{count}}時間前",
-    "timeDaysAgo": "{{count}}日前",
     "blogTitle": "{{author}}のブログ",
     "categoriesTags": "カテゴリとタグ",
     "rss": "RSS",
@@ -30,12 +26,8 @@
     "searching": "検索中...",
     "noResults": "結果が見つかりません",
     "searchResults": "{{count}}件の結果",
-    "wordCount": "{{count}}文字",
-    "expandText": "全文を表示",
-    "collapseText": "折りたたむ",
     "loading": "読み込み中...",
     "imageRetry": "画像を読み込めませんでした。クリックして再試行",
-    "mobileMenu": "メニュー",
     "siteDescription": "仕事と生活についての個人ブログ"
   }
 }

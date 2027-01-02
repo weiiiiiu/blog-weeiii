@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { dateToYMDHM, getDateParts } from "lib/date";
+import { getDateParts } from "lib/date";
 import { siteInfo } from "site.config";
 import { useHydrated } from "./use-hydrated";
 
@@ -75,46 +75,7 @@ export function useDateI18n() {
     [t, lang, getEngOrdinalSuffix, timeZone],
   );
 
-  /**
-   * Format relative time (x minutes ago)
-   */
-  const dateRelative = useCallback(
-    (d: Date): string => {
-      // Relative time changes between build and visit. Start with a fixed timestamp.
-      if (!hydrated) return dateToYMDHM(d, timeZone);
-      const now = new Date();
-      const diff = now.getTime() - d.getTime();
-      const minutes = Math.floor(diff / 60000);
-      const hours = Math.floor(diff / 3600000);
-      const days = Math.floor(diff / 86400000);
-
-      if (minutes < 1) return t("ui.timeJustNow");
-      if (minutes < 60) return t("ui.timeMinutesAgo", { count: minutes });
-      if (hours < 24) return t("ui.timeHoursAgo", { count: hours });
-      if (days < 7) return t("ui.timeDaysAgo", { count: days });
-
-      // Over 7 days, show actual date
-      return dateToYMDHM(d);
-    },
-    [t, hydrated, timeZone],
-  );
-
-  /**
-   * Parse Memo ID and return display string
-   * If parsing fails, returns the ID itself
-   */
-  const parseMemoIdDisplay = useCallback(
-    (id: string, parseDate: (str: string) => Date): string => {
-      const parsed = parseDate(id);
-      if (parsed.getTime() === -1) {
-        return id;
-      }
-      return dateRelative(parsed);
-    },
-    [dateRelative],
-  );
-
-  return { dateI18n, dateRelative, parseMemoIdDisplay };
+  return { dateI18n };
 }
 
 export default useDateI18n;

@@ -4,7 +4,7 @@ import { ReadingColumn } from "~/components/common/layout";
 import { siteInfo } from "site.config";
 import { MDCodeFence } from "~/components/markdown/MDCodeFence";
 import { MDImg } from "~/components/markdown/MDImg";
-import { MDXContent } from "~/components/markdown/MDXComponent";
+import { MDParagraph, MDXContent } from "~/components/markdown/MDXComponent";
 import { FloatButtons } from "~/components/post/FloatButtons";
 import { Pagination } from "~/components/post/Pagination";
 import { PostMeta } from "~/components/post/PostMeta";
@@ -85,6 +85,7 @@ export default function BlogPost({ loaderData }: Route.ComponentProps) {
   );
   const mdxComponents = useMemo(() => {
     return {
+      p: MDParagraph,
       img: MDImg,
       pre: MDCodeFence,
     };

@@ -3,9 +3,8 @@ import rehypeSlug from "rehype-slug";
 import remarkGfm from "remark-gfm";
 import { defineConfig, s } from "velite";
 import { isValidDate, parseDate } from "./lib/date";
-import { buildMemoCsrData, splitMemo } from "./lib/data/server/memos";
 import { buildRss, buildSiteMap } from "./lib/data/server/rss";
-import { buildSearchIndex } from "./lib/data/server/searchindex";
+import { buildPostsSearchIndex } from "./lib/data/server/searchindex";
 import { remarkUnrwrapImages } from "./lib/remark/remark-unwrap-images";
 import { rehypeImageLoading } from "./lib/rehype/rehype-image-loading";
 
@@ -64,32 +63,10 @@ export default defineConfig({
         content_html: s.markdown(),
       }),
     },
-    memos: {
-      name: "Memo",
-      pattern: "memos/*.md",
-      schema: s
-        .object({
-          title: s.string().max(99),
-          file_path: s.path(),
-          date: siteDate(),
-          description: s.string().nullish(),
-          word_count: s.metadata().transform((m) => m.wordCount),
-          draft: s.boolean().default(false),
-          memos: s.raw().transform((raw) => splitMemo(raw)), // content to be split
-        })
-        // 正文开头未写 ## 时 splitMemo 会留空 id，用文件自身的 date 回填
-        .transform((data) => ({
-          ...data,
-          memos: data.memos.map((m) =>
-            m.id === "" ? { ...m, id: data.date } : m,
-          ),
-        })),
-    },
   },
-  async complete(data, context) {
-    await buildMemoCsrData(data.memos);
-    await buildRss(data.posts, data.memos);
+  async complete(data) {
+    await buildRss(data.posts);
     await buildSiteMap(data.posts);
-    await buildSearchIndex(data.posts, data.memos);
+    await buildPostsSearchIndex(data.posts);
   },
 });

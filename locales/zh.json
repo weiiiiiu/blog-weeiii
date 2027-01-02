@@ -1,7 +1,7 @@
 {
   "ui": {
     "posts": "文章",
-    "memos": "说说",
+    "categories": "分类",
     "about": "关于",
     "photos": "图片",
     "allPosts": "所有文章",
@@ -13,10 +13,6 @@
     "toc": "目录",
     "friends": "朋友",
     "search": "搜索",
-    "timeJustNow": "刚刚",
-    "timeMinutesAgo": "{{count}}分钟前",
-    "timeHoursAgo": "{{count}}小时前",
-    "timeDaysAgo": "{{count}}天前",
     "blogTitle": "{{author}}的博客",
     "categoriesTags": "分类标签",
     "rss": "RSS",
@@ -30,12 +26,8 @@
     "searching": "搜索中……",
     "noResults": "没有找到结果",
     "searchResults": "找到 {{count}} 条结果",
-    "wordCount": "{{count}} 字",
-    "expandText": "展开全文",
-    "collapseText": "收起",
     "loading": "加载中...",
     "imageRetry": "图片加载失败，点击重试",
-    "mobileMenu": "小小の菜单",
     "siteDescription": "一个关于工作和生活的个人博客"
   }
 }

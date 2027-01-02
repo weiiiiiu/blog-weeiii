@@ -96,17 +96,9 @@ export default function Topbar({
   };
 
   // Determine current page for nav highlighting
-  const pathname = location.pathname;
-  const isPostsPage = pathname === "/" || pathname.startsWith("/posts");
-  const isMemosPage = pathname === "/memos" || pathname.startsWith("/memos");
-  const isAboutPage = pathname === "/about" || pathname.startsWith("/about");
-
-  const getCurrentPageName = () => {
-    if (isPostsPage) return t("ui.posts");
-    if (isMemosPage) return t("ui.memos");
-    if (isAboutPage) return t("ui.about");
-    return "";
-  };
+  const currentPage = NAV_ITEMS.find((item) =>
+    item.pathMatch(location.pathname),
+  );
 
   return (
     <>
@@ -153,47 +145,33 @@ export default function Topbar({
           <div className="relative min-w-14.25 text-xl font-semibold min-[580px]:hidden">
             {/* Dropdown menu */}
             <div
-              className={`absolute -top-2 left-0 w-full pt-10 transition-all duration-300 ${
+              className={`absolute -top-2 right-0 w-max min-w-full pt-10 transition-all duration-300 ${
                 isDropperOpen
                   ? "border-ui-line-gray-3 bg-bg visible rounded-lg border shadow-md"
                   : "invisible border-transparent"
               } `}
             >
-              {!isPostsPage && (
-                <DropdownLink
-                  to="/"
-                  isOpen={isDropperOpen}
-                  setIsOpen={setIsDropperOpen}
-                >
-                  {t("ui.posts")}
-                </DropdownLink>
-              )}
-              {!isMemosPage && (
-                <DropdownLink
-                  to="/memos"
-                  isOpen={isDropperOpen}
-                  setIsOpen={setIsDropperOpen}
-                >
-                  {t("ui.memos")}
-                </DropdownLink>
-              )}
-              {!isAboutPage && (
-                <DropdownLink
-                  to="/about"
-                  isOpen={isDropperOpen}
-                  setIsOpen={setIsDropperOpen}
-                >
-                  {t("ui.about")}
-                </DropdownLink>
+              {NAV_ITEMS.filter((item) => item !== currentPage).map(
+                (item) => (
+                  <DropdownLink
+                    key={item.href}
+                    to={item.href}
+                    isOpen={isDropperOpen}
+                    setIsOpen={setIsDropperOpen}
+                  >
+                    {t(item.label)}
+                  </DropdownLink>
+                ),
               )}
             </div>
 
             {/* Current page button */}
             <button
-              className="text-text-primary relative flex items-center px-3"
+              className="text-text-primary relative flex items-center px-3 whitespace-nowrap"
+              aria-expanded={isDropperOpen}
               onClick={() => setIsDropperOpen((v) => !v)}
             >
-              {getCurrentPageName()}
+              {currentPage && t(currentPage.label)}
               <ChevronDown size="1.25em" className="-mr-2" />
             </button>
           </div>
@@ -223,13 +201,22 @@ export default function Topbar({
 // --- Sub-components ---
 
 const NAV_ITEMS = [
-  { href: "/", pathMatch: (p: string) => p === "/" || p.startsWith("/posts") },
   {
-    href: "/memos",
-    pathMatch: (p: string) => p === "/memos" || p.startsWith("/memos"),
+    href: "/",
+    label: "ui.posts",
+    pathMatch: (p: string) => p === "/" || p.startsWith("/posts/"),
+  },
+  {
+    href: "/categories",
+    label: "ui.categories",
+    pathMatch: (p: string) =>
+      p === "/categories" ||
+      p.startsWith("/categories/") ||
+      p.startsWith("/tags/"),
   },
   {
     href: "/about",
+    label: "ui.about",
     pathMatch: (p: string) => p === "/about" || p.startsWith("/about"),
   },
 ] as const;
@@ -362,8 +349,6 @@ function DesktopNav() {
     return () => window.removeEventListener("resize", handleResize);
   }, [displayIndex]);
 
-  const labels = [t("ui.posts"), t("ui.memos"), t("ui.about")];
-
   return (
     <nav
       ref={navRef}
@@ -394,7 +379,7 @@ function DesktopNav() {
       {NAV_ITEMS.map((item, index) => (
         <div
           key={item.href}
-          className="px-2 pt-0.5 font-medium"
+          className="px-1 pt-0.5 font-medium sm:px-2"
           onMouseEnter={() => handleMouseEnter(index)}
         >
           <Link
@@ -402,11 +387,12 @@ function DesktopNav() {
               itemRefs.current[index] = el;
             }}
             to={item.href}
+            aria-current={activeIndex === index ? "page" : undefined}
             className={`hover:text-accent relative transition-colors duration-300 ${
               displayIndex === index ? "text-text-primary" : ""
             }`}
           >
-            {labels[index]}
+            {t(item.label)}
           </Link>
         </div>
       ))}

@@ -221,6 +221,68 @@
 
     a:hover { text-decoration-color: currentColor; }
 
+    a.md-bookmark {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+      padding: 1rem clamp(1rem, 3vw, 1.4rem);
+      border: 1px solid var(--reading-line);
+      border-radius: 10px;
+      background: var(--bg);
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-weight: 400;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+      transition: background-color 150ms, border-color 150ms;
+    }
+
+    a.md-bookmark:is(:hover, :focus-visible) {
+      background: var(--bg-2);
+      border-color: var(--ui-line-gray-2);
+    }
+
+    .md-bookmark-icon {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: 20px;
+      height: 20px;
+      margin-bottom: 0.15rem;
+      border-radius: 4px;
+      overflow: hidden;
+      background: var(--reading-tint);
+      color: var(--reading-link);
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .md-bookmark-icon img {
+      position: absolute;
+      inset: 0;
+      margin: 0;
+      background: var(--bg);
+      object-fit: contain;
+    }
+
+    .md-bookmark-icon img[hidden] { display: none; }
+    .md-bookmark-title { color: var(--text-primary); font-weight: 600; }
+    .md-bookmark-description {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      overflow: hidden;
+      font-size: 0.875rem;
+    }
+    .md-bookmark-url {
+      margin-top: 0.45rem;
+      color: var(--reading-muted);
+      font-size: 0.8rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
     blockquote {
       margin: 1em 0;
       padding: 0.85em 1em;

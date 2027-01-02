@@ -1,32 +1,13 @@
 import { Feed, type Item } from "feed";
 import fs from 'fs';
-import { run } from "@mdx-js/mdx";
-import { toMdxCode } from "lib/md-compile/compile";
-import React from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import * as runtime from "react/jsx-runtime";
 import { siteInfo } from "site.config";
 import type veliteConfig from '../../../velite.config';
 import { buildPostsDB } from './posts';
 
 type Collections = typeof veliteConfig.collections;
 type Post = Collections['posts']['schema']['_output'];
-type Memo = Collections['memos']['schema']['_output'];
 
-/** Markdown → static HTML */
-async function toHTML(src: string) {
-  const { code } = await toMdxCode(src)
-  const { default: Content } = await run(code, { ...runtime, baseUrl: import.meta.url })
-  return renderToStaticMarkup(React.createElement(Content))
-}
-
-/**
- * Build RSS feed items from posts and memos data
- */
-async function buildFeedItems(
-  postsData: Post[],
-  memosData: Memo[]
-): Promise<Item[]> {
+function buildFeedItems(postsData: Post[]): Item[] {
   console.log("\n🌱 [rss.ts] generate post rss")
 
   // Build posts DB from data
@@ -37,7 +18,7 @@ async function buildFeedItems(
     .filter(p => !p.draft)
     .slice(0, 10)
 
-  const postItems: Item[] = recentPosts.map(p => ({
+  return recentPosts.map(p => ({
     title: p.title,
     id: `${siteInfo.domain}/posts/${p.slug}`,
     guid: `${siteInfo.domain}/posts/${p.slug}`,
@@ -51,61 +32,6 @@ async function buildFeedItems(
     }] : [],
     content: p.content_html,
   }))
-
-  // Add memo item
-  const memo = await buildMemoItem(memosData)
-  if (memo !== null) {
-    postItems.push(memo)
-  }
-
-  // Sort all items by date desc
-  postItems.sort((a, b) => b.date.getTime() - a.date.getTime())
-
-  return postItems.slice(0, 10)
-}
-
-/**
- * Build memo RSS item from the newest (largest filename) memo file
- */
-async function buildMemoItem(memosData: Memo[]): Promise<Item | null> {
-  // Sort memo files by file_path desc to get the latest file
-  const sortedMemoFiles = [...memosData]
-    .filter(m => !m.draft)
-    .sort((a, b) => a.file_path < b.file_path ? 1 : -1)
-
-  if (sortedMemoFiles.length === 0) {
-    return null
-  }
-
-  const latestFile = sortedMemoFiles[0]
-  const recentMemos = latestFile.memos.slice(0, 6)
-
-  if (recentMemos.length === 0) {
-    return null
-  }
-
-  console.log("🌱 [rss.ts] generate memo rss")
-
-  // Compile memo contents to HTML
-  const memoContents = await Promise.all(
-    recentMemos.map(m => toHTML(m.content))
-  )
-
-  const htmlContent = memoContents
-    .map((html, i) => `<h2>${recentMemos[i].id}</h2>\n${html}`)
-    .join('\n<hr/>\n')
-
-  return {
-    title: latestFile.title,
-    id: `${siteInfo.domain}/memos?id=${latestFile.date}`,
-    guid: `${siteInfo.domain}/memos?id=${latestFile.date}`,
-    link: `${siteInfo.domain}/memos`,
-    date: new Date(latestFile.date),
-    published: new Date(latestFile.date),
-    description: latestFile.description ?? '',
-    category: [],
-    content: htmlContent
-  }
 }
 
 function createFeed(items: Item[]) {
@@ -137,8 +63,8 @@ function createFeed(items: Item[]) {
  * Build and write RSS files from velite pipeline data
  * Called from velite.config.ts complete hook
  */
-async function buildRss(postsData: Post[], memosData: Memo[]) {
-  const items = await buildFeedItems(postsData, memosData)
+async function buildRss(postsData: Post[]) {
+  const items = buildFeedItems(postsData)
   const feed = createFeed(items)
 
   console.log("🌱 [rss.ts] write rss")
@@ -163,10 +89,6 @@ async function buildSiteMap(postsData: Post[]) {
   </url>
   <url>
     <loc>${siteInfo.domain}/about</loc>
-  </url>
-  <url>
-    <loc>${siteInfo.domain}/memos</loc>
-    <changefreq>always</changefreq>
   </url>
   ${db.velite
     .map(p => `<url>

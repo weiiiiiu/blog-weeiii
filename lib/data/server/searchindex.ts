@@ -1,21 +1,13 @@
 import fs from "fs";
 import path from "path";
 import type veliteConfig from "../../../velite.config";
-import {
-  MEMO_SEARCH_INDEX_FILE,
-  POSTS_SEARCH_INDEX_FILE,
-  type MemoSearchObj,
-  type PostSearchObj,
-} from "../search.common";
-import { flattenMemos } from "./memos";
+import { POSTS_SEARCH_INDEX_FILE, type PostSearchObj } from "../search.common";
 
 const DATADIR = path.join(process.cwd(), "public", "data");
-const MEMO_RECENT_LIMIT = 100;
 
 // Infer types from velite.config.ts schema (same as .velite/index.d.ts but without dependency on generated files)
 type Collections = typeof veliteConfig.collections;
 type Post = Collections["posts"]["schema"]["_output"];
-type Memo = Collections["memos"]["schema"]["_output"];
 
 /**
  * Strip HTML tags and convert to plain text for search indexing
@@ -70,36 +62,4 @@ export async function buildPostsSearchIndex(postsData: Post[]) {
   );
 
   console.log(`🔍 [searchindex.ts] ${index.length} posts indexed`);
-}
-
-/**
- * Build memo search index from velite memos data
- * 索引包含：最近100条 Memo + 所有带 Tag 的 Memo（去重）
- * content 为原始 Markdown（客户端渲染）
- */
-export async function buildMemoSearchIndex(memosData: Memo[]) {
-  const allMemos = flattenMemos(memosData);
-  const picked = new Set([
-    ...allMemos.slice(0, MEMO_RECENT_LIMIT),
-    ...allMemos.filter((m) => m.tags.length > 0),
-  ]);
-  const index: MemoSearchObj[] = Array.from(picked, (m) => ({
-    id: m.id,
-    tags: m.tags,
-    content: m.content,
-    imgs_md: m.imgs_md,
-    word_count: m.word_count,
-  }));
-
-  await fs.promises.mkdir(DATADIR, { recursive: true });
-  await fs.promises.writeFile(
-    path.join(DATADIR, MEMO_SEARCH_INDEX_FILE),
-    JSON.stringify(index),
-  );
-  console.log(`🔍 [searchindex.ts] ${index.length} memos indexed`);
-}
-
-export async function buildSearchIndex(postsData: Post[], memosData: Memo[]) {
-  await buildPostsSearchIndex(postsData);
-  await buildMemoSearchIndex(memosData);
 }

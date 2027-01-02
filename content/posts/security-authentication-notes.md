@@ -86,7 +86,7 @@ RSA 和 ECC 是两类公钥密码技术。看到这些名称时，还要看具�
 
 P-256 也叫 secp256r1，是一条椭圆曲线的名称。知道曲线名称，还无法判断具体操作是 ECDSA 签名还是 ECDH 协商。
 
-参考 [RFC 8017 中的 RSA 加密和签名方案](https://www.rfc-editor.org/rfc/rfc8017)。
+[RFC 8017 中的 RSA 加密和签名方案](https://www.rfc-editor.org/rfc/rfc8017 "查阅表中 RSA-OAEP 加密方案和 RSA-PSS 签名方案的完整定义。")
 
 ## 5. 挑战应答为什么能证明私钥在手
 

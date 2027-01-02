@@ -1,4 +1,3 @@
-import { useEffect, useState, type CSSProperties } from "react";
 import { siteInfo } from "site.config";
 import { OneColLayout } from "~/components/common/layout";
 import type { Route } from "./+types/about";
@@ -19,51 +18,39 @@ export function meta({ loaderData }: Route.MetaArgs) {
 }
 
 export default function About({ loaderData }: Route.ComponentProps) {
-  const [isBgLoaded, setIsBgLoaded] = useState(false);
-
-  const cover = loaderData.cover;
-
-  useEffect(() => {
-    if (!cover) return;
-    const img = new Image();
-    img.src = cover;
-    img.onload = () => setIsBgLoaded(true);
-    img.onerror = () => {};
-
-    return () => {
-      img.onload = null;
-      img.onerror = null;
-    };
-  }, [cover]);
+  const { hero, subtitle, cover, content_html } = loaderData;
+  const { github, email } = siteInfo.social;
 
   return (
-    <>
-      {/* Hero Section */}
-      <h1
-        className={`about-hero ${isBgLoaded ? "loaded" : ""}`}
-        style={
-          cover
-            ? ({ "--about-cover": `url(${cover})` } as CSSProperties)
-            : undefined
-        }
-      >
-        <span>{loaderData.hero ?? `Hi, I'm ${siteInfo.author}`}</span>
-      </h1>
-
-      <OneColLayout>
-        {/* Page Description */}
-        {loaderData.subtitle && (
-          <div className="text-text-gray-2 text-right text-sm italic">
-            {loaderData.subtitle}
-          </div>
+    <OneColLayout className="about-page">
+      <main>
+        {cover && (
+          <img className="about-cover" src={cover} alt="" fetchPriority="high" />
         )}
-
-        {/* Content — 来自 content/pages/about.md，可在 Pages CMS 后台编辑 */}
+        <header className="about-profile">
+          <img
+            className="about-avatar"
+            src="/logo.webp"
+            width={88}
+            height={88}
+            alt=""
+          />
+          <div>
+            <h1>{hero || siteInfo.author}</h1>
+            {subtitle && <p>{subtitle}</p>}
+          </div>
+        </header>
         <div
-          className="markdown-wrapper animate-bottom-fade-in"
-          dangerouslySetInnerHTML={{ __html: loaderData.content_html }}
+          className="markdown-wrapper about-copy"
+          dangerouslySetInnerHTML={{ __html: content_html }}
         />
-      </OneColLayout>
-    </>
+        <address className="about-contact">
+          <a href={github} target="_blank" rel="noopener noreferrer">
+            GitHub
+          </a>
+          <a href={`mailto:${email}`}>{email}</a>
+        </address>
+      </main>
+    </OneColLayout>
   );
 }
