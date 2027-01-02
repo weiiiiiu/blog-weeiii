@@ -2,7 +2,6 @@
 title: Winc、OpenIDEA、VS Code、IntelliJ IDEA：四个编辑器怎么选
 date: 2026-12-03T23:31:00-08:00
 categories: 开发
-description: 一张表讲清四个编辑器的定位、速度、插件和价格，再按四个真实场景给选法。
 draft: false
 ---
 ## 一句话
