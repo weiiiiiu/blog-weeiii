@@ -1,7 +1,7 @@
 ---
 title: 安全认证学习笔记
 date: 2027-01-01T11:50:52+08:00
-categories: 技术学习
+categories: 开发
 tags:
   - Android
 draft: false
